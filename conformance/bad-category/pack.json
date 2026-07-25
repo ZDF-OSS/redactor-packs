@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1, "id": "bad-category",
+  "name": { "en": "Bad category" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Uses a category outside the enum." },
+  "category": "productivity", "capabilities": ["prompts"],
+  "prompts": [{ "id": "p", "slash": "/p", "title": { "en": "P" }, "description": { "en": "d" },
+    "body": { "en": "p.en.md" } }]
+}

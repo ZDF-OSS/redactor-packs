@@ -1,0 +1,4 @@
+{
+  "mustReject": "must not contain literal placeholders",
+  "why": "Ein Platzhalter im Paket-Text löst beim Rehydrieren zu einem echten Wert auf, den der Nutzer nie eingefügt hat."
+}

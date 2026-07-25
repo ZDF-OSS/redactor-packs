@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1, "id": "undeclared-variable",
+  "name": { "en": "Undeclared variable" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "References a variable it never declares." },
+  "category": "prompt-quality", "capabilities": ["prompts"],
+  "prompts": [{ "id": "p", "slash": "/p", "title": { "en": "P" }, "description": { "en": "d" },
+    "body": { "en": "p.en.md" },
+    "variables": [{ "name": "thema", "label": { "en": "Topic" }, "type": "string" }] }]
+}

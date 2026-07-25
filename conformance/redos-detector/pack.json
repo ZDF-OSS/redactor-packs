@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1, "id": "redos-detector",
+  "name": { "en": "ReDoS detector" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Nested quantifiers over an overlapping class." },
+  "category": "domain", "capabilities": ["detectors"],
+  "detectors": [{ "kind": "SLOW", "severity": "low", "pattern": "^(a+)+$", "captureGroup": 0,
+    "fixtures": {
+      "positive": [{ "text": "aaa", "expect": "aaa" }, { "text": "aaaa", "expect": "aaaa" }, { "text": "aaaaa", "expect": "aaaaa" }],
+      "negative": ["b", "cc", "ddd"] } }]
+}

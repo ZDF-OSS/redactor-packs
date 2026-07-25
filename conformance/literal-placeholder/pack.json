@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1, "id": "literal-placeholder",
+  "name": { "en": "Literal placeholder" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Writes a placeholder token into a body." },
+  "category": "prompt-quality", "capabilities": ["prompts"],
+  "prompts": [{ "id": "p", "slash": "/p", "title": { "en": "P" }, "description": { "en": "d" },
+    "body": { "en": "p.en.md" } }]
+}

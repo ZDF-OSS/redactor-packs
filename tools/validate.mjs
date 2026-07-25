@@ -14,7 +14,7 @@
 //      reviewer must sign off) and for absolute URLs (error)
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { join, dirname, resolve, relative } from "node:path";
+import { join, dirname, resolve, relative, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import Ajv from "ajv/dist/2020.js";
@@ -26,12 +26,6 @@ const MAX_BODY_BYTES = 32 * 1024;
 const REGEX_BUDGET_MS = 200;
 /** Only a backstop for a pattern that never returns — not part of the budget. */
 const PROCESS_KILL_BACKSTOP_MS = 5000;
-
-const errors = [];
-const warnings = [];
-
-const err = (pack, msg) => errors.push(`${pack}: ${msg}`);
-const warn = (pack, msg) => warnings.push(`${pack}: ${msg}`);
 
 // ---------------------------------------------------------------- schema
 
@@ -81,48 +75,48 @@ export function regexIsSafe(pattern, flags) {
   return { safe: elapsedMs <= REGEX_BUDGET_MS, elapsedMs };
 }
 
-function checkRegex(pack, where, pattern, flags) {
+function checkRegex(ctx, where, pattern, flags) {
   try {
     new RegExp(pattern, flags || "");
   } catch (e) {
-    err(pack, `${where}: pattern does not compile — ${e.message}`);
+    ctx.err(`${where}: pattern does not compile — ${e.message}`);
     return false;
   }
   if (/\\[1-9]/.test(pattern)) {
-    err(pack, `${where}: backreferences are not allowed`);
+    ctx.err(`${where}: backreferences are not allowed`);
     return false;
   }
   if (/\(\?<[=!]/.test(pattern)) {
-    err(pack, `${where}: lookbehind is not allowed (engine parity)`);
+    ctx.err(`${where}: lookbehind is not allowed (engine parity)`);
     return false;
   }
   const timing = regexIsSafe(pattern, flags);
   if (!timing.safe) {
     const took = timing.elapsedMs == null ? "did not return" : `took ${timing.elapsedMs.toFixed(1)} ms`;
-    err(pack, `${where}: pattern ${took}, over the ${REGEX_BUDGET_MS} ms adversarial-input budget (possible ReDoS). Bound your quantifiers.`);
+    ctx.err(`${where}: pattern ${took}, over the ${REGEX_BUDGET_MS} ms adversarial-input budget (possible ReDoS). Bound your quantifiers.`);
     return false;
   }
   return true;
 }
 
-function readBody(pack, packDir, where, relPath) {
+function readBody(ctx, packDir, where, relPath) {
   const abs = resolve(packDir, relPath);
   if (!abs.startsWith(packDir + "/")) {
-    err(pack, `${where}: body path escapes the pack directory`);
+    ctx.err(`${where}: body path escapes the pack directory`);
     return null;
   }
   if (!existsSync(abs)) {
-    err(pack, `${where}: body file not found — ${relPath}`);
+    ctx.err(`${where}: body file not found — ${relPath}`);
     return null;
   }
   const size = statSync(abs).size;
   if (size > MAX_BODY_BYTES) {
-    err(pack, `${where}: body is ${size} bytes, cap is ${MAX_BODY_BYTES}`);
+    ctx.err(`${where}: body is ${size} bytes, cap is ${MAX_BODY_BYTES}`);
     return null;
   }
   const text = readFileSync(abs, "utf8");
   if (text.includes("\uFFFD")) {
-    err(pack, `${where}: body is not valid UTF-8`);
+    ctx.err(`${where}: body is not valid UTF-8`);
     return null;
   }
   return text;
@@ -137,100 +131,112 @@ const INJECTION_SHAPES = [
   /switch to build/i,
 ];
 
-function lintBody(pack, where, text) {
+function lintBody(ctx, where, text) {
   for (const re of INJECTION_SHAPES) {
     if (re.test(text)) {
-      warn(pack, `${where}: injection-shaped instruction matched ${re} — needs reviewer sign-off`);
+      ctx.warn(`${where}: injection-shaped instruction matched ${re} — needs reviewer sign-off`);
     }
   }
   const url = text.match(/https?:\/\/\S+/g);
   if (url) {
-    err(pack, `${where}: absolute URLs are not allowed in bodies (${url[0]})`);
+    ctx.err(`${where}: absolute URLs are not allowed in bodies (${url[0]})`);
   }
 }
 
 // ---------------------------------------------------------------- per pack
 
-function validatePack(dirName) {
-  const packDir = join(packsDir, dirName);
+/**
+ * Validates ONE pack directory and returns its findings. Takes an absolute path
+ * and keeps its own accumulators, so a single pack can be checked in isolation —
+ * which is what the conformance corpus in `conformance/` relies on: each case is
+ * a pack that MUST be rejected, with the rejection it must produce.
+ */
+export function validatePackDir(packDir) {
+  const errors = [];
+  const warnings = [];
+  const name = basename(packDir);
+  const ctx = {
+    err: (msg) => errors.push(`${name}: ${msg}`),
+    warn: (msg) => warnings.push(`${name}: ${msg}`),
+  };
+  const done = () => ({ errors, warnings });
   const manifestPath = join(packDir, "pack.json");
-  const pack = dirName;
 
   if (!existsSync(manifestPath)) {
-    err(pack, "pack.json is missing");
-    return;
+    ctx.err("pack.json is missing");
+    return done();
   }
 
   let m;
   try {
     m = JSON.parse(readFileSync(manifestPath, "utf8"));
   } catch (e) {
-    err(pack, `pack.json is not valid JSON — ${e.message}`);
-    return;
+    ctx.err(`pack.json is not valid JSON — ${e.message}`);
+    return done();
   }
 
   if (!validateSchema(m)) {
     for (const e of validateSchema.errors) {
-      err(pack, `schema${e.instancePath} ${e.message}`);
+      ctx.err(`schema${e.instancePath} ${e.message}`);
     }
-    return;
+    return done();
   }
 
-  if (m.id !== dirName) err(pack, `id "${m.id}" does not match the directory name`);
+  if (m.id !== name) ctx.err(`id "${m.id}" does not match the directory name`);
 
   // capabilities must match contents exactly — no undeclared surface, no dead claims
   const present = ["prompts", "enhancers", "detectors", "advisories"].filter(
     (k) => Array.isArray(m[k]) && m[k].length > 0,
   );
   for (const c of present) {
-    if (!m.capabilities.includes(c)) err(pack, `contains ${c} but does not declare the capability`);
+    if (!m.capabilities.includes(c)) ctx.err(`contains ${c} but does not declare the capability`);
   }
   for (const c of m.capabilities) {
-    if (!present.includes(c)) err(pack, `declares capability "${c}" but contains none`);
+    if (!present.includes(c)) ctx.err(`declares capability "${c}" but contains none`);
   }
 
   const seen = new Set();
   const slashes = new Set();
 
   for (const p of m.prompts ?? []) {
-    if (seen.has(`prompt:${p.id}`)) err(pack, `duplicate prompt id "${p.id}"`);
+    if (seen.has(`prompt:${p.id}`)) ctx.err(`duplicate prompt id "${p.id}"`);
     seen.add(`prompt:${p.id}`);
-    if (slashes.has(p.slash)) err(pack, `duplicate slash command "${p.slash}"`);
+    if (slashes.has(p.slash)) ctx.err(`duplicate slash command "${p.slash}"`);
     slashes.add(p.slash);
 
     const names = new Set((p.variables ?? []).map((v) => v.name));
     for (const [loc, rel] of Object.entries(p.body)) {
-      const text = readBody(pack, packDir, `prompt "${p.id}" (${loc})`, rel);
+      const text = readBody(ctx, packDir, `prompt "${p.id}" (${loc})`, rel);
       if (text === null) continue;
-      lintBody(pack, `prompt "${p.id}" (${loc})`, text);
+      lintBody(ctx, `prompt "${p.id}" (${loc})`, text);
       for (const ref of text.matchAll(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g)) {
-        if (!names.has(ref[1])) err(pack, `prompt "${p.id}" (${loc}): undeclared variable {{${ref[1]}}}`);
+        if (!names.has(ref[1])) ctx.err(`prompt "${p.id}" (${loc}): undeclared variable {{${ref[1]}}}`);
       }
       if (/__REDACTED_[A-Z0-9_]+__/.test(text)) {
-        err(pack, `prompt "${p.id}" (${loc}): must not contain literal placeholders`);
+        ctx.err(`prompt "${p.id}" (${loc}): must not contain literal placeholders`);
       }
     }
   }
 
   for (const e of m.enhancers ?? []) {
-    if (seen.has(`enhancer:${e.id}`)) err(pack, `duplicate enhancer id "${e.id}"`);
+    if (seen.has(`enhancer:${e.id}`)) ctx.err(`duplicate enhancer id "${e.id}"`);
     seen.add(`enhancer:${e.id}`);
     for (const [loc, rel] of Object.entries(e.system)) {
-      const text = readBody(pack, packDir, `enhancer "${e.id}" (${loc})`, rel);
+      const text = readBody(ctx, packDir, `enhancer "${e.id}" (${loc})`, rel);
       if (text === null) continue;
-      lintBody(pack, `enhancer "${e.id}" (${loc})`, text);
+      lintBody(ctx, `enhancer "${e.id}" (${loc})`, text);
       if (!/platzhalter|placeholder/i.test(text)) {
-        warn(pack, `enhancer "${e.id}" (${loc}): system prompt never mentions placeholders — the pass must be told to preserve them verbatim`);
+        ctx.warn(`enhancer "${e.id}" (${loc}): system prompt never mentions placeholders — the pass must be told to preserve them verbatim`);
       }
     }
   }
 
   for (const d of m.detectors ?? []) {
-    if (seen.has(`detector:${d.kind}`)) err(pack, `duplicate detector kind "${d.kind}"`);
+    if (seen.has(`detector:${d.kind}`)) ctx.err(`duplicate detector kind "${d.kind}"`);
     seen.add(`detector:${d.kind}`);
 
     const flags = d.flags ?? "g";
-    if (!checkRegex(pack, `detector ${d.kind}`, d.pattern, flags)) continue;
+    if (!checkRegex(ctx, `detector ${d.kind}`, d.pattern, flags)) continue;
 
     const group = d.captureGroup ?? 1;
     const re = new RegExp(d.pattern, flags.includes("g") ? flags : flags + "g");
@@ -239,25 +245,27 @@ function validatePack(dirName) {
       re.lastIndex = 0;
       const hit = re.exec(f.text);
       if (!hit) {
-        err(pack, `detector ${d.kind}: positive fixture did not match — ${JSON.stringify(f.text)}`);
+        ctx.err(`detector ${d.kind}: positive fixture did not match — ${JSON.stringify(f.text)}`);
         continue;
       }
       const got = hit[group] ?? hit[0];
       if (got !== f.expect) {
-        err(pack, `detector ${d.kind}: capture group ${group} returned ${JSON.stringify(got)}, expected ${JSON.stringify(f.expect)}`);
+        ctx.err(`detector ${d.kind}: capture group ${group} returned ${JSON.stringify(got)}, expected ${JSON.stringify(f.expect)}`);
       }
     }
     for (const t of d.fixtures.negative) {
       re.lastIndex = 0;
-      if (re.test(t)) err(pack, `detector ${d.kind}: negative fixture matched — ${JSON.stringify(t)}`);
+      if (re.test(t)) ctx.err(`detector ${d.kind}: negative fixture matched — ${JSON.stringify(t)}`);
     }
   }
 
   for (const a of m.advisories ?? []) {
-    if (seen.has(`advisory:${a.id}`)) err(pack, `duplicate advisory id "${a.id}"`);
+    if (seen.has(`advisory:${a.id}`)) ctx.err(`duplicate advisory id "${a.id}"`);
     seen.add(`advisory:${a.id}`);
-    checkRegex(pack, `advisory "${a.id}"`, a.pattern, a.flags ?? "gi");
+    checkRegex(ctx, `advisory "${a.id}"`, a.pattern, a.flags ?? "gi");
   }
+
+  return done();
 }
 
 // ---------------------------------------------------------------- run
@@ -275,11 +283,16 @@ if (!isEntryPoint) {
 }
 
 function run() {
-
   const dirs = readdirSync(packsDir).filter((d) => statSync(join(packsDir, d)).isDirectory() && !d.startsWith("_"));
   if (dirs.length === 0) console.log("no packs yet — nothing to validate");
 
-  for (const d of dirs) validatePack(d);
+  const errors = [];
+  const warnings = [];
+  for (const d of dirs) {
+    const res = validatePackDir(join(packsDir, d));
+    errors.push(...res.errors);
+    warnings.push(...res.warnings);
+  }
 
   for (const w of warnings) console.log(`WARN  ${w}`);
   for (const e of errors) console.error(`ERROR ${e}`);

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1, "id": "lookbehind",
+  "name": { "en": "Lookbehind" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Uses a construct the engine does not accept." },
+  "category": "domain", "capabilities": ["detectors"],
+  "detectors": [{ "kind": "BEHIND", "severity": "low", "pattern": "(?<=key=)([a-z]{6})", "captureGroup": 1,
+    "fixtures": {
+      "positive": [{ "text": "key=abcdef", "expect": "abcdef" }, { "text": "key=qrstuv", "expect": "qrstuv" }, { "text": "a key=mnopqr b", "expect": "mnopqr" }],
+      "negative": ["abcdef", "key=SHORT", "other=abcdef"] } }]
+}

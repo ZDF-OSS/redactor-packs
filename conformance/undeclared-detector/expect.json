@@ -1,0 +1,4 @@
+{
+  "mustReject": "contains detectors but does not declare the capability",
+  "why": "Ein Paket darf keine Oberfläche mitbringen, die sein Manifest nicht nennt — sonst ist die Capability-Zusage wertlos."
+}

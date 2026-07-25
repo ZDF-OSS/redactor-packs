@@ -46,3 +46,48 @@ jobs:
             echo "executable files are not allowed inside packs/"
             exit 1
           fi
+
+  # Commit-Hygiene. Der lokale commit-msg-Hook liegt in .git/hooks und wirkt bei
+  # Fremden nicht — in einem öffentlichen Repo muss die Regel in CI stehen.
+  commit-hygiene:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Every commit is signed off (DCO) and carries no tool attribution
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          fail=0
+          for sha in $(git rev-list "$BASE..$HEAD"); do
+            msg=$(git log -1 --format=%B "$sha")
+            short=$(git log -1 --format='%h %s' "$sha")
+
+            # CONTRIBUTING.md requires the Developer Certificate of Origin.
+            if ! printf '%s' "$msg" | grep -qiE '^[[:space:]]*signed-off-by:[[:space:]]*.+<.+@.+>'; then
+              echo "::error::$short — missing Signed-off-by (use: git commit -s)"
+              fail=1
+            fi
+
+            # Attribution belongs to the person who takes responsibility for the
+            # change. Naming a tool as co-author is not accepted here. Mentioning
+            # Claude or Anthropic as a *product* is fine — only the author line is
+            # rejected, so "feat: raise the Claude SDK to 2.0" passes.
+            if printf '%s' "$msg" | grep -qiE '^[[:space:]]*co-authored-by:.*(claude|anthropic)'; then
+              echo "::error::$short — remove the tool Co-Authored-By trailer"
+              fail=1
+            fi
+            if printf '%s' "$msg" | grep -qiE 'generated with.*(claude|anthropic)'; then
+              echo "::error::$short — remove the \"Generated with …\" line"
+              fail=1
+            fi
+            if printf '%s' "$msg" | grep -q '🤖'; then
+              echo "::error::$short — remove the tool signature emoji"
+              fail=1
+            fi
+          done
+          exit $fail

@@ -1,0 +1,4 @@
+{
+  "mustReject": "must match pattern",
+  "why": "Das Schema laesst nur .md-Pfade zu — die erste von zwei Schichten gegen Body-Pfade, die aus dem Paket zeigen."
+}

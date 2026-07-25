@@ -1,0 +1,4 @@
+{
+  "mustReject": "category",
+  "why": "Der Kategorie-Enum ist geschlossen; ein erfundener Wert macht das Filtern im Verzeichnis wertlos."
+}

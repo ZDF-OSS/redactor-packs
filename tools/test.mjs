@@ -9,7 +9,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { regexIsSafe } from "./validate.mjs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { regexIsSafe, validatePackDir } from "./validate.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 test("the ReDoS gate rejects catastrophic backtracking", () => {
   // The textbook case: nested quantifiers over an overlapping character class.
@@ -44,3 +49,41 @@ test("the budget excludes process startup", () => {
     `a trivial pattern reported ${trivial.elapsedMs} ms — process startup is leaking into the budget`,
   );
 });
+
+// ---------------------------------------------------------------- conformance
+
+/**
+ * Every directory under `conformance/` is a pack that MUST be rejected, together
+ * with the rejection it must produce. Two reasons this exists rather than a
+ * paragraph in the README:
+ *
+ *  - the validator proves itself, so a refactor that silently stops checking
+ *    something fails here instead of in a contributor's pull request;
+ *  - `redactor-desk` tests its pack loader against the same corpus, so
+ *    "a pack whose contents exceed its manifest is refused" becomes one
+ *    assertion shared by both sides instead of prose that drifts apart.
+ */
+const conformanceDir = join(here, "..", "conformance");
+const cases = existsSync(conformanceDir)
+  ? readdirSync(conformanceDir).filter((d) => statSync(join(conformanceDir, d)).isDirectory()).sort()
+  : [];
+
+test("the conformance corpus is not empty", () => {
+  assert.ok(cases.length >= 5, `expected a corpus, found ${cases.length} case(s)`);
+});
+
+for (const name of cases) {
+  test(`conformance: ${name} is rejected`, () => {
+    const dir = join(conformanceDir, name);
+    const expect = JSON.parse(readFileSync(join(dir, "expect.json"), "utf8"));
+    const { errors } = validatePackDir(dir);
+
+    assert.ok(errors.length > 0, `${name} produced no error at all — ${expect.why}`);
+    assert.ok(
+      errors.some((e) => e.includes(expect.mustReject)),
+      `${name} was rejected, but not for the documented reason.\n` +
+        `  expected to contain: ${expect.mustReject}\n` +
+        `  actual: ${errors.join("\n          ")}`,
+    );
+  });
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1, "id": "undeclared-detector",
+  "name": { "en": "Undeclared detector" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Ships a detector while declaring only prompts." },
+  "category": "domain", "capabilities": ["prompts"],
+  "prompts": [{ "id": "p", "slash": "/p", "title": { "en": "P" }, "description": { "en": "d" },
+    "body": { "en": "p.en.md" } }],
+  "detectors": [{ "kind": "SNEAKY", "severity": "high", "pattern": "\\bsneaky_([a-z]{8})\\b", "captureGroup": 1,
+    "fixtures": {
+      "positive": [
+        { "text": "sneaky_abcdefgh", "expect": "abcdefgh" },
+        { "text": "x sneaky_qrstuvwx y", "expect": "qrstuvwx" },
+        { "text": "sneaky_mnopqrst.", "expect": "mnopqrst" }
+      ],
+      "negative": ["sneaky_x", "sneaky_TOOLONGUPPER", "not_sneaky"] } }]
+}

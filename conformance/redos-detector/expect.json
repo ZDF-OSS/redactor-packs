@@ -1,0 +1,4 @@
+{
+  "mustReject": "adversarial-input budget",
+  "why": "Ein katastrophal backtrackender Regex hängt die lokale Erkennung auf — genau den Pfad, durch den jeder Prompt läuft."
+}

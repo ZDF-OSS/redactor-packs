@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1, "id": "dead-capability",
+  "name": { "en": "Dead capability" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Declares advisories it does not ship." },
+  "category": "compliance", "capabilities": ["prompts", "advisories"],
+  "prompts": [{ "id": "p", "slash": "/p", "title": { "en": "P" }, "description": { "en": "d" },
+    "body": { "en": "p.en.md" } }]
+}

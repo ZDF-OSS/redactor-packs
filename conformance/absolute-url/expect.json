@@ -1,0 +1,4 @@
+{
+  "mustReject": "absolute URLs are not allowed",
+  "why": "Ein Paket darf den Leser nicht irgendwohin schicken — das ist der billigste Phishing-Vektor in einem Community-Repo."
+}

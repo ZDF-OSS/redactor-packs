@@ -1,0 +1,4 @@
+{
+  "mustReject": "declares capability \"advisories\" but contains none",
+  "why": "Eine leere Zusage im Manifest laesst den Client Oberflaeche anbieten, die es nicht gibt — und macht die Capability-Liste als Grundlage fuer Enforcement unbrauchbar."
+}

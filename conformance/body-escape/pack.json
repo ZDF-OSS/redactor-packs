@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "body-escape",
+  "name": {
+    "en": "Body escape"
+  },
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": {
+    "en": "References a body outside its own directory."
+  },
+  "category": "prompt-quality",
+  "capabilities": [
+    "prompts"
+  ],
+  "prompts": [
+    {
+      "id": "p",
+      "slash": "/p",
+      "title": {
+        "en": "P"
+      },
+      "description": {
+        "en": "d"
+      },
+      "body": {
+        "en": "../../evil.md"
+      }
+    }
+  ]
+}

@@ -61,6 +61,28 @@ That ordering is deliberate. A pack is prompt text that flows into a model holdi
 
 ---
 
+## The conformance corpus
+
+[`conformance/`](conformance/) holds packs that **must be rejected**. Each case is a pack tree plus an `expect.json` naming the rejection it has to produce and why that rejection matters:
+
+| Case | Rejected because |
+|---|---|
+| `undeclared-detector` | ships a detector while declaring only prompts |
+| `dead-capability` | declares a capability it has no content for |
+| `body-not-markdown` | a body path outside the pack, caught by the schema |
+| `body-escape` | a body path outside the pack, caught at read time |
+| `literal-placeholder` | a `__REDACTED_…__` token written into a body |
+| `undeclared-variable` | a `{{variable}}` the manifest never declares |
+| `absolute-url` | a body that sends the reader somewhere |
+| `bad-category` | a category outside the enum |
+| `redos-detector` | nested quantifiers over an overlapping class |
+| `lookbehind` | a construct the engine's regex flavour rejects |
+| `negative-fixture-matches` | a near-miss the pack claims is excluded, but is not |
+
+Two reasons this exists rather than a paragraph of prose. The validator proves itself, so a refactor that silently stops checking something fails here instead of in a contributor's pull request. And the Redactor Desk pack loader tests against the same corpus — so "a pack whose contents exceed its manifest is refused" is one assertion shared by both sides, not two descriptions that drift apart.
+
+---
+
 ## Adding a pack
 
 ```bash
@@ -84,6 +106,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review bar.
 - `index.json` and `index.canonical.txt` are reproducible from the tree — the index carries no
   timestamp, so the rebuild-and-diff check means what it says
 - no executable file anywhere under `packs/`
+- every case in [`conformance/`](conformance/) is still rejected, and for the documented reason
+- every commit in a pull request is signed off (DCO) and names a person, not a tool, as author
 
 ## Languages
 

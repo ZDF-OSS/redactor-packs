@@ -77,6 +77,16 @@ The enhancement pass runs **after** redaction, sees placeholders only, and its o
 
 An enhancer that answers the user's question instead of rewriting it is a bug. Say so in the prompt, twice if needed.
 
+## If you change a gate
+
+The gates are tested. `conformance/` holds packs that must be rejected, each with
+the rejection it has to produce — so a change that silently stops checking
+something fails there rather than in someone else's pull request.
+
+Loosening a gate needs a reason in the pull-request description, and tightening
+one needs a new conformance case. A gate without a case is a gate that will quietly
+stop working.
+
 ## Local checks
 
 ```bash

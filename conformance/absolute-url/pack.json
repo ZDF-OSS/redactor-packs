@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1, "id": "absolute-url",
+  "name": { "en": "Absolute URL" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "Sends the reader somewhere." },
+  "category": "onboarding", "capabilities": ["prompts"],
+  "prompts": [{ "id": "p", "slash": "/p", "title": { "en": "P" }, "description": { "en": "d" },
+    "body": { "en": "p.en.md" } }]
+}
