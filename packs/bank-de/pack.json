@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "bank-de",
+  "name": {
+    "de": "Bankumfeld Deutschland",
+    "en": "German banking context"
+  },
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": {
+    "de": "Zusatzerkennung für deutsche Bankkontexte. Ergänzt die Engine — die Kernmerkmale (IBAN, Steuer-IdNr., Sozialversicherungsnummer) gehören in die Engine selbst und stehen bewusst nicht in diesem Pack.",
+    "en": "Additional detection for German banking contexts. Complements the engine — the core identifiers (IBAN, tax ID, social-security number) belong in the engine itself and are deliberately not in this pack."
+  },
+  "authors": [{ "name": "ZERODOTFIVE Hamburg GmbH", "url": "https://zerodotfive.com" }],
+  "locales": ["de", "en"],
+  "category": "domain",
+  "capabilities": ["detectors", "advisories"],
+  "detectors": [
+    {
+      "kind": "DE_BIC",
+      "label": { "de": "BIC (deutsches Kreditinstitut)", "en": "BIC (German institution)" },
+      "severity": "medium",
+      "pattern": "\\b([A-Z]{4}DE[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\\b",
+      "flags": "g",
+      "captureGroup": 1,
+      "priority": 40,
+      "fixtures": {
+        "positive": [
+          { "text": "Bitte an COBADEFFXXX ueberweisen.", "expect": "COBADEFFXXX" },
+          { "text": "BIC: MARKDEF1100", "expect": "MARKDEF1100" },
+          { "text": "Zielbank GENODEF1S01, Konto folgt.", "expect": "GENODEF1S01" }
+        ],
+        "negative": [
+          "IBAN DE89 3704 0044 0532 0130 00",
+          "Die Region DE-HH ist gemeint.",
+          "deutschebank intern"
+        ]
+      }
+    }
+  ],
+  "advisories": [
+    {
+      "id": "env-commit",
+      "title": { "de": "Konfigurationsdatei mit Zugangsdaten", "en": "Config file with credentials" },
+      "pattern": "(commit|einchecken|pushe|push)[^.\\n]{0,40}\\.env",
+      "flags": "gi",
+      "severity": "warn",
+      "message": {
+        "de": "Die Antwort schlaegt vor, eine Konfigurationsdatei mit Zugangsdaten zu versionieren. Pruefen Sie das, bevor Sie es uebernehmen.",
+        "en": "The answer suggests committing a config file that holds credentials. Check this before you act on it."
+      }
+    }
+  ]
+}

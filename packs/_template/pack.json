@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "_template",
+  "name": { "de": "Vorlage", "en": "Template" },
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": {
+    "de": "Kopieren, umbenennen, Inhalt ersetzen. Verzeichnisse mit führendem Unterstrich werden von Validator und Index übersprungen.",
+    "en": "Copy, rename, replace the content. Directories starting with an underscore are skipped by the validator and the index."
+  },
+  "authors": [{ "name": "Your name or organisation" }],
+  "locales": ["de", "en"],
+  "category": "prompt-quality",
+  "capabilities": ["prompts"],
+  "prompts": [
+    {
+      "id": "beispiel",
+      "slash": "/beispiel",
+      "title": { "de": "Beispiel-Prompt", "en": "Example prompt" },
+      "description": {
+        "de": "Ein Satz dazu, welchen Fehler dieses Muster verhindert — nicht, was es tut.",
+        "en": "One sentence on which mistake this pattern prevents — not on what it does."
+      },
+      "body": { "de": "prompts/beispiel.de.md", "en": "prompts/beispiel.en.md" },
+      "suggestedMode": "plan",
+      "variables": [
+        { "name": "thema", "label": { "de": "Thema", "en": "Topic" }, "type": "string", "required": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # The gates themselves, first: the ReDoS check is a claim about behaviour
+      # under adversarial input, so it is backed by a pattern known to blow up.
+      - name: Test the gates
+        run: npm test
+
+      # Schema, category enum, capability parity, body files, regex safety (ReDoS
+      # budget measured inside a killable child process), detector fixtures,
+      # injection lint.
+      - name: Validate packs
+        run: npm run validate
+
+      # The index must be reproducible from the tree. If this diff is non-empty,
+      # someone edited index.json by hand.
+      - name: Rebuild index and assert it is unchanged
+        run: |
+          npm run index
+          git diff --exit-code index.json index.canonical.txt
+
+      # Packs are data. Nothing here may execute.
+      - name: Assert packs contain no code
+        run: |
+          if find packs -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.sh' -o -name '*.py' -o -name '*.wasm' \) | grep .; then
+            echo "executable files are not allowed inside packs/"
+            exit 1
+          fi

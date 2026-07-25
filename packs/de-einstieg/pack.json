@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "de-einstieg",
+  "name": {
+    "de": "Einstieg: gute Prompts",
+    "en": "Getting started: better prompts"
+  },
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": {
+    "de": "Vier Grundmuster für alle, die neu mit einem KI-Assistenten arbeiten: Aufgabe mit Kontext stellen, Fehler strukturiert eingrenzen, Code prüfen lassen — und eine Regel, die eine unklare Anfrage präziser macht.",
+    "en": "Four base patterns for people new to working with an AI assistant: state a task with context, narrow down an error, get code reviewed — plus a rule that sharpens a vague request."
+  },
+  "authors": [{ "name": "ZERODOTFIVE Hamburg GmbH", "url": "https://zerodotfive.com" }],
+  "locales": ["de", "en"],
+  "category": "onboarding",
+  "capabilities": ["prompts", "enhancers"],
+  "prompts": [
+    {
+      "id": "kontext",
+      "slash": "/kontext",
+      "title": { "de": "Aufgabe mit Kontext", "en": "Task with context" },
+      "description": {
+        "de": "Der häufigste Anfängerfehler ist die kontextlose Frage. Dieses Muster erzwingt Stack, Vorgeschichte und Abbruchkriterium.",
+        "en": "The most common beginner mistake is the context-free question. This pattern forces stack, history and a definition of done."
+      },
+      "body": { "de": "prompts/kontext.de.md", "en": "prompts/kontext.en.md" },
+      "suggestedMode": "plan",
+      "variables": [
+        { "name": "aufgabe", "label": { "de": "Aufgabe", "en": "Task" }, "type": "text", "required": true },
+        { "name": "stack", "label": { "de": "Technologie/Stack", "en": "Stack" }, "type": "string", "required": true },
+        { "name": "versucht", "label": { "de": "Bereits versucht", "en": "Already tried" }, "type": "text", "default": "noch nichts" },
+        { "name": "fertig", "label": { "de": "Fertig ist es, wenn …", "en": "Done when …" }, "type": "string", "required": true }
+      ]
+    },
+    {
+      "id": "fehler",
+      "slash": "/fehler",
+      "title": { "de": "Fehler eingrenzen", "en": "Narrow down an error" },
+      "description": {
+        "de": "Ursachen vor Lösung: erst wörtlich lesen, dann Hypothesen mit dem jeweils billigsten Test.",
+        "en": "Causes before cure: read it literally first, then hypotheses with the cheapest test for each."
+      },
+      "body": { "de": "prompts/fehler.de.md", "en": "prompts/fehler.en.md" },
+      "suggestedMode": "plan",
+      "variables": [
+        { "name": "umgebung", "label": { "de": "Umgebung", "en": "Environment" }, "type": "choice", "choices": ["lokal", "Staging", "Produktion", "CI"], "default": "lokal" },
+        { "name": "fehler", "label": { "de": "Fehlermeldung", "en": "Error message" }, "type": "text", "required": true }
+      ]
+    },
+    {
+      "id": "review",
+      "slash": "/review",
+      "title": { "de": "Code-Review im Plan-Modus", "en": "Code review in plan mode" },
+      "description": {
+        "de": "Vier Prüfachsen in fester Reihenfolge, Befunde mit Auswirkung statt Stilfragen.",
+        "en": "Four review axes in a fixed order, findings with impact instead of style points."
+      },
+      "body": { "de": "prompts/review.de.md", "en": "prompts/review.en.md" },
+      "suggestedMode": "plan",
+      "variables": [
+        {
+          "name": "schwerpunkt",
+          "label": { "de": "Schwerpunkt", "en": "Focus" },
+          "type": "choice",
+          "choices": ["Sicherheit", "Korrektheit", "Wartbarkeit", "alles gleichgewichtet"],
+          "default": "alles gleichgewichtet"
+        }
+      ]
+    }
+  ],
+  "enhancers": [
+    {
+      "id": "praezisieren",
+      "title": { "de": "Anfrage präzisieren", "en": "Sharpen the request" },
+      "description": {
+        "de": "Schreibt eine unklare Anfrage präziser, ohne Anforderungen zu erfinden. Platzhalter bleiben zeichengenau erhalten; das Ergebnis wird als Vorschlag mit Diff angezeigt, nie still gesendet.",
+        "en": "Rewrites a vague request more precisely without inventing requirements. Placeholders survive character for character; the result is shown as a diff, never sent silently."
+      },
+      "system": { "de": "enhancers/praezisieren.de.md", "en": "enhancers/praezisieren.en.md" },
+      "modelClass": "small",
+      "maxOutputTokens": 900,
+      "examples": [
+        {
+          "in": "warum geht mein deploy nicht",
+          "out": "Mein Deployment schlägt fehl. Bitte gehen Sie so vor: 1. Nennen Sie die drei häufigsten Ursachen für ein fehlschlagendes Deployment. 2. Sagen Sie mir für jede, welche Ausgabe ich prüfen muss.\n\nOffene Punkte, die ich noch liefern sollte:\n- Zielplattform und Deployment-Verfahren\n- die vollständige Fehlermeldung\n- ob es zuvor funktioniert hat"
+        }
+      ]
+    }
+  ]
+}

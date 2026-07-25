@@ -1,0 +1,94 @@
+# redactor-packs
+
+Prompts, enhancer rules, detectors and advisories for [Redactor Desk](https://redactor-desk.zerodotfive.io/) — the desktop client for Claude that replaces secrets and personal data with local placeholders before anything reaches the model.
+
+This repository holds **pack content only**, under Apache-2.0. Redactor Desk and Redactor themselves are closed-source products and are not covered by this licence.
+
+---
+
+## Packs are data, not code
+
+A pack is a directory with a `pack.json` manifest and Markdown bodies. Nothing in it executes.
+
+A pack **cannot**: define tools, open a socket, read a file, run a script, change the tool permission gate, switch a session from plan to build mode, or alter which detector kinds are blocked. Those are properties of the client, and a pack has no reach into them. This is not a policy — it is what the format makes expressible.
+
+That constraint is the reason a community repository can exist at all for a product used in regulated environments.
+
+### The four extension points
+
+| Capability | What it is | Where it runs |
+|---|---|---|
+| `prompts` | Parameterised templates behind a slash command | Inserted as **user-turn** content, never as a system prompt |
+| `enhancers` | Rulesets for the optional prompt-enhancement pass | Placeholder space only, on the session's **own** model provider; result shown as a diff and accepted by the user |
+| `detectors` | Additional rules in the engine's `DetectorRule` shape | The local detection pass, alongside the built-in detectors |
+| `advisories` | Display-only hints matched against the answer | Renderer; cannot block, cannot write |
+
+**Detectors: scope.** The core German identifiers (IBAN, Steuer-IdNr., Sozialversicherungsnummer) belong in the engine, not in an optional pack — the product claims them, so the product must ship them. Packs are for the long tail: sector conventions, house-specific identifier formats, niche credential shapes.
+
+**Validators are a closed set.** A detector may *select* a validator (`entropy`, `checksum`, `stopwords`, `allowlist`) implemented in the engine. It may never supply one. See [`schema/pack.schema.json`](schema/pack.schema.json).
+
+---
+
+## Two axes: capability and category
+
+`capabilities` says what is **inside** a pack. `category` says what it is **for**. Both are required, and conflating them produces a taxonomy in which one entry describes construction and the next describes intent: "prompt enhancing" is a capability, "saving tokens" is a purpose that happens to be implemented as an enhancer.
+
+Exactly one category per pack, from a closed enum:
+
+| Category | For |
+|---|---|
+| `onboarding` | Getting started, for people new to working with an AI assistant |
+| `prompt-quality` | Sharper requests: more context, clearer goals |
+| `token-economy` | Shorter prompts, tighter context, lower cost |
+| `domain` | A professional field: banking, insurance, health |
+| `compliance` | Regulatory advisories: GDPR, NIS2, professional secrecy |
+
+The enum is closed on purpose. A free-text field accumulates forty synonyms for "prompts" within a year and stops being useful to filter by. A pack that would claim four categories has no purpose and is usually two packs.
+
+---
+
+## Trust model
+
+Three tiers, from the client's point of view. **Only the first two exist today:**
+
+1. **Bundled** — ships inside the app, signed with the app.
+2. **Local** — a directory the user points the client at. No network, and the user carries the trust.
+3. **Remote** *(not built yet)* — this repository, fetched via a signed `index.json`.
+
+`index.json` carries a content hash per pack and a `signature` field that is **currently `null`**. Nothing is signed yet, and the client does not fetch anything from here. The canonical serialisation and the hash tree are fixed now so that adding a signature later is an added field rather than a format break.
+
+That ordering is deliberate. A pack is prompt text that flows into a model holding five file-writing tools, so a remote pack is untrusted input to an agent with write access. Fetching that over the network without a chain of custody is a supply chain with no provenance — so signing is a precondition of tier 3, not a follow-up to it.
+
+---
+
+## Adding a pack
+
+```bash
+npm ci
+cp -r packs/_template packs/my-pack
+# edit packs/my-pack/pack.json + bodies, pick a category
+npm run check          # tests the gates, validates, rebuilds the index
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the review bar.
+
+## What CI enforces
+
+- `pack.json` validates against the schema; `id` equals the directory name
+- declared `capabilities` match the actual contents exactly — no undeclared surface, no empty claims
+- every referenced body exists, is UTF-8, stays inside the pack, and is under 32 KB
+- every regex compiles, uses no backreferences and no lookbehind, and survives an adversarial-input timing budget in a killable child process (ReDoS gate)
+- every detector ships at least three positive and three negative fixtures; positives must match **with the expected capture group**, negatives must not match
+- prompt and enhancer bodies are linted for injection-shaped instructions (warning, requires reviewer sign-off) and for absolute URLs (error)
+- the gates themselves are tested: the ReDoS check is handed `^(a+)+$` and must refuse it
+- `index.json` and `index.canonical.txt` are reproducible from the tree — the index carries no
+  timestamp, so the rebuild-and-diff check means what it says
+- no executable file anywhere under `packs/`
+
+## Languages
+
+Packs carry `de` and/or `en` bodies. German packs are the point, not an afterthought — this is written for German-speaking teams. Repository documentation is English so that contributions are not gated on language.
+
+---
+
+Built by [ZERODOTFIVE Hamburg GmbH](https://zerodotfive.com) — Cloud and AI for regulated environments.

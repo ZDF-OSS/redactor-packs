@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://packs.redactor-desk.zerodotfive.io/schema/pack.schema.json",
+  "title": "Redactor Pack",
+  "description": "A declarative extension bundle for Redactor Desk. Packs are DATA ONLY: no executable code, no network access, no tool definitions, no file access.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "version", "license", "description", "category", "capabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 48,
+      "description": "Unique, stable, lowercase-kebab. Must equal the directory name."
+    },
+    "name": { "$ref": "#/$defs/i18nString" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "license": { "const": "Apache-2.0" },
+    "description": { "$ref": "#/$defs/i18nString" },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "maxLength": 120 },
+          "url": { "type": "string", "pattern": "^https://", "maxLength": 200 }
+        }
+      }
+    },
+    "locales": {
+      "type": "array",
+      "items": { "enum": ["de", "en"] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "category": {
+      "description": "What the pack is FOR — the browsing axis, exactly one value. Not to be confused with `capabilities`, which says what is inside: \"prompt enhancing\" is a capability, \"saving tokens\" is a purpose that happens to be implemented as an enhancer. Closed enum on purpose: a free-text field accumulates forty synonyms for \"prompts\" within a year and stops being useful to filter by. Kept in sync with PACK_CATEGORIES in redactor-desk (packages/agent/src/packs.ts).",
+      "enum": ["onboarding", "prompt-quality", "token-economy", "domain", "compliance"]
+    },
+    "capabilities": {
+      "type": "array",
+      "description": "Declared up front so the client can refuse a pack whose contents exceed its manifest.",
+      "items": { "enum": ["prompts", "enhancers", "detectors", "advisories"] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "prompts": { "type": "array", "items": { "$ref": "#/$defs/prompt" } },
+    "enhancers": { "type": "array", "items": { "$ref": "#/$defs/enhancer" } },
+    "detectors": { "type": "array", "items": { "$ref": "#/$defs/detector" } },
+    "advisories": { "type": "array", "items": { "$ref": "#/$defs/advisory" } }
+  },
+
+  "$defs": {
+    "i18nString": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "de": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 400 }
+      }
+    },
+
+    "bodyRef": {
+      "type": "object",
+      "description": "Relative paths to Markdown bodies, per locale. Files must live inside the pack directory.",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "de": { "type": "string", "pattern": "^[a-z0-9._/-]+\\.md$" },
+        "en": { "type": "string", "pattern": "^[a-z0-9._/-]+\\.md$" }
+      }
+    },
+
+    "prompt": {
+      "type": "object",
+      "required": ["id", "title", "slash", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+        "title": { "$ref": "#/$defs/i18nString" },
+        "description": { "$ref": "#/$defs/i18nString" },
+        "slash": { "type": "string", "pattern": "^/[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+        "body": { "$ref": "#/$defs/bodyRef" },
+        "variables": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["name", "label"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,30}$" },
+              "label": { "$ref": "#/$defs/i18nString" },
+              "type": { "enum": ["string", "text", "choice"], "default": "string" },
+              "choices": { "type": "array", "items": { "type": "string", "maxLength": 80 }, "maxItems": 12 },
+              "required": { "type": "boolean", "default": false },
+              "default": { "type": "string", "maxLength": 400 }
+            }
+          }
+        },
+        "suggestedMode": {
+          "enum": ["plan", "build"],
+          "default": "plan",
+          "description": "A SUGGESTION surfaced in the UI. A pack can never set the mode itself; switching to build stays an explicit, audited user action."
+        }
+      }
+    },
+
+    "enhancer": {
+      "type": "object",
+      "description": "A ruleset for the optional prompt-enhancement pass. Runs strictly in placeholder space, on the session's own model provider, and its output is proposed as a diff — never sent silently.",
+      "required": ["id", "title", "system"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+        "title": { "$ref": "#/$defs/i18nString" },
+        "description": { "$ref": "#/$defs/i18nString" },
+        "system": { "$ref": "#/$defs/bodyRef" },
+        "examples": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["in", "out"],
+            "additionalProperties": false,
+            "properties": {
+              "in": { "type": "string", "maxLength": 2000 },
+              "out": { "type": "string", "maxLength": 2000 }
+            }
+          }
+        },
+        "modelClass": {
+          "enum": ["small", "standard"],
+          "default": "small",
+          "description": "Maps to a concrete model ID chosen by the CLIENT, on the session's own provider. Packs cannot name endpoints, regions or credentials."
+        },
+        "maxOutputTokens": { "type": "integer", "minimum": 64, "maximum": 4000, "default": 1000 }
+      }
+    },
+
+    "detector": {
+      "type": "object",
+      "description": "An additional detection rule in the engine's DetectorRule shape. Validators are a closed enum implemented in the engine — a pack can select one, never supply code.",
+      "required": ["kind", "severity", "pattern", "fixtures"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,39}$" },
+        "label": { "$ref": "#/$defs/i18nString" },
+        "severity": { "enum": ["critical", "high", "medium", "low"] },
+        "pattern": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "flags": { "type": "string", "pattern": "^[gimsu]*$", "default": "g" },
+        "captureGroup": { "type": "integer", "minimum": 0, "maximum": 9, "default": 1 },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100, "default": 50 },
+        "validate": {
+          "type": "object",
+          "required": ["type"],
+          "oneOf": [
+            {
+              "properties": {
+                "type": { "const": "entropy" },
+                "min": { "type": "number", "minimum": 0, "maximum": 8 }
+              },
+              "required": ["type", "min"],
+              "additionalProperties": false
+            },
+            {
+              "properties": {
+                "type": { "const": "checksum" },
+                "algorithm": { "enum": ["iso7064-mod97", "de-taxid-mod11", "luhn", "iso7064-mod11-10"] }
+              },
+              "required": ["type", "algorithm"],
+              "additionalProperties": false
+            },
+            {
+              "properties": {
+                "type": { "const": "stopwords" },
+                "list": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "maxItems": 200 },
+                "match": { "enum": ["exact", "prefix"], "default": "exact" }
+              },
+              "required": ["type", "list"],
+              "additionalProperties": false
+            },
+            {
+              "properties": {
+                "type": { "const": "allowlist" },
+                "list": { "type": "array", "items": { "type": "string", "maxLength": 128 }, "maxItems": 200 }
+              },
+              "required": ["type", "list"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "fixtures": {
+          "type": "object",
+          "description": "Mandatory. CI asserts every positive matches (and the capture group equals the expected value) and no negative matches.",
+          "required": ["positive", "negative"],
+          "additionalProperties": false,
+          "properties": {
+            "positive": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "object",
+                "required": ["text", "expect"],
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string", "maxLength": 600 },
+                  "expect": { "type": "string", "maxLength": 300 }
+                }
+              }
+            },
+            "negative": {
+              "type": "array",
+              "minItems": 3,
+              "items": { "type": "string", "maxLength": 600 }
+            }
+          }
+        }
+      }
+    },
+
+    "advisory": {
+      "type": "object",
+      "description": "A display-only hint evaluated against the model's rehydrated answer. Cannot block, cannot write, cannot call anything.",
+      "required": ["id", "title", "pattern", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+        "title": { "$ref": "#/$defs/i18nString" },
+        "pattern": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "flags": { "type": "string", "pattern": "^[gimsu]*$", "default": "gi" },
+        "severity": { "enum": ["info", "warn"], "default": "info" },
+        "message": { "$ref": "#/$defs/i18nString" }
+      }
+    }
+  }
+}

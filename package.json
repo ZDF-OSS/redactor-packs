@@ -1,0 +1,19 @@
+{
+  "name": "redactor-packs",
+  "private": true,
+  "type": "module",
+  "description": "Community packs for Redactor Desk \u2014 prompts, enhancer rules, detectors and advisories. Data only, no code.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "index": "node tools/build-index.mjs",
+    "test": "node --test tools/test.mjs",
+    "check": "npm run test && npm run validate && npm run index"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
