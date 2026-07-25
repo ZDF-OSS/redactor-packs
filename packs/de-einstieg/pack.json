@@ -11,7 +11,7 @@
     "de": "Vier Grundmuster für alle, die neu mit einem KI-Assistenten arbeiten: Aufgabe mit Kontext stellen, Fehler strukturiert eingrenzen, Code prüfen lassen — und eine Regel, die eine unklare Anfrage präziser macht.",
     "en": "Four base patterns for people new to working with an AI assistant: state a task with context, narrow down an error, get code reviewed — plus a rule that sharpens a vague request."
   },
-  "authors": [{ "name": "ZERODOTFIVE Hamburg GmbH", "url": "https://zerodotfive.com" }],
+  "authors": [{ "name": "ZERODOTFIVE Hamburg GmbH (haftungsbeschränkt)", "url": "https://zerodotfive.com" }],
   "locales": ["de", "en"],
   "category": "onboarding",
   "capabilities": ["prompts", "enhancers"],

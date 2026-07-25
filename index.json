@@ -23,12 +23,12 @@
       ],
       "authors": [
         {
-          "name": "ZERODOTFIVE Hamburg GmbH",
+          "name": "ZERODOTFIVE Hamburg GmbH (haftungsbeschränkt)",
           "url": "https://zerodotfive.com"
         }
       ],
       "path": "packs/bank-de",
-      "hash": "sha256:832c45c0fd1e12f203dc761bf3c5b2260059093dacb1441bfc88c8f95f754d95"
+      "hash": "sha256:cc49ae06c56c808644a1eb82463f084a44b2c288837bdf42bb64f9b9c65e32c1"
     },
     {
       "id": "de-einstieg",
@@ -52,12 +52,12 @@
       ],
       "authors": [
         {
-          "name": "ZERODOTFIVE Hamburg GmbH",
+          "name": "ZERODOTFIVE Hamburg GmbH (haftungsbeschränkt)",
           "url": "https://zerodotfive.com"
         }
       ],
       "path": "packs/de-einstieg",
-      "hash": "sha256:cb290fdf6f37d9a424b4e69ea46e05022429095ced6c64fc5e23df655b6fdaa7"
+      "hash": "sha256:7aba06fe1dcb67e1d05c91ab9319cded8f983132343a7fad3400b2681466623a"
     }
   ],
   "signature": null

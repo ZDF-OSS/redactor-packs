@@ -91,4 +91,8 @@ Packs carry `de` and/or `en` bodies. German packs are the point, not an aftertho
 
 ---
 
-Built by [ZERODOTFIVE Hamburg GmbH](https://zerodotfive.com) — Cloud and AI for regulated environments.
+## Who maintains this
+
+[ZERODOTFIVE Hamburg GmbH (haftungsbeschränkt)](https://zerodotfive.com), Hamburg — specialists in cloud and AI for regulated environments, and an **AWS Select Tier Services Partner** (Services path, validated).
+
+The same people build Redactor Desk, so a pack that is merged here is a pack the client's maintainers have read. Reviews are done by hand; see [CONTRIBUTING.md](CONTRIBUTING.md).
