@@ -4,12 +4,18 @@
 # Pack content under packs/ is deliberately not listed — it is reviewed like any
 # other contribution, and the point of this repository is that it does not need a
 # maintainer's hand to be readable.
+#
+# A person, not a team: ZDF-OSS has no teams, and GitHub silently treats an owner
+# it cannot resolve as no owner at all. Naming a team that does not exist would
+# read as protection while providing none. When a maintainers team exists, this
+# is the one line to change.
 
-/schema/         @ZDF-OSS/redactor-maintainers
-/tools/          @ZDF-OSS/redactor-maintainers
-/conformance/    @ZDF-OSS/redactor-maintainers
-/.github/        @ZDF-OSS/redactor-maintainers
-/CODEOWNERS      @ZDF-OSS/redactor-maintainers
-/LICENSE         @ZDF-OSS/redactor-maintainers
-/NOTICE          @ZDF-OSS/redactor-maintainers
-/SECURITY.md     @ZDF-OSS/redactor-maintainers
+/schema/         @AyoubUmoru
+/tools/          @AyoubUmoru
+/conformance/    @AyoubUmoru
+/incubating/     @AyoubUmoru
+/.github/        @AyoubUmoru
+/CODEOWNERS      @AyoubUmoru
+/LICENSE         @AyoubUmoru
+/NOTICE          @AyoubUmoru
+/SECURITY.md     @AyoubUmoru
