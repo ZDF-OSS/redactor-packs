@@ -2,35 +2,6 @@
   "schemaVersion": 1,
   "packs": [
     {
-      "id": "bank-de",
-      "version": "0.1.0",
-      "name": {
-        "de": "Bankumfeld Deutschland",
-        "en": "German banking context"
-      },
-      "description": {
-        "de": "Zusatzerkennung für deutsche Bankkontexte. Ergänzt die Engine — die Kernmerkmale (IBAN, Steuer-IdNr., Sozialversicherungsnummer) gehören in die Engine selbst und stehen bewusst nicht in diesem Pack.",
-        "en": "Additional detection for German banking contexts. Complements the engine — the core identifiers (IBAN, tax ID, social-security number) belong in the engine itself and are deliberately not in this pack."
-      },
-      "category": "domain",
-      "capabilities": [
-        "detectors",
-        "advisories"
-      ],
-      "locales": [
-        "de",
-        "en"
-      ],
-      "authors": [
-        {
-          "name": "ZERODOTFIVE Hamburg GmbH (haftungsbeschränkt)",
-          "url": "https://zerodotfive.com"
-        }
-      ],
-      "path": "packs/bank-de",
-      "hash": "sha256:cc49ae06c56c808644a1eb82463f084a44b2c288837bdf42bb64f9b9c65e32c1"
-    },
-    {
       "id": "de-einstieg",
       "version": "0.1.0",
       "name": {

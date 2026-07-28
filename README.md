@@ -120,6 +120,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review bar.
 - no executable file anywhere under `packs/`
 - no two packs claim the same slash command — a check only possible here, since a single
   pack directory (and the client's loader) can only see its own
+
+## What is not published yet
+
+[`incubating/`](incubating/) holds packs that are correct and validated but would do
+**nothing** if you installed them today, because the client does not act on their
+capabilities yet. Redactor Desk applies `prompts` and `enhancers`; it validates
+`detectors` and `advisories` and then ignores them.
+
+They are validated on every run and their slash commands are reserved, but
+`tools/build-index.mjs` never walks that directory, so they stay out of `index.json`. A
+catalogue where nothing distinguishes "works" from "waits" teaches the wrong lesson the
+first time somebody installs a pack and sees no effect.
 - every case in [`conformance/`](conformance/) is still rejected, and for the documented reason
 - every commit in a pull request is signed off (DCO) and names a person, not a tool, as author
 

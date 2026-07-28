@@ -29,7 +29,12 @@ test("the ReDoS gate rejects a second catastrophic shape", () => {
   assert.equal(regexIsSafe("^(a|aa)+$", "").safe, false);
 });
 
-test("the ReDoS gate accepts the bounded patterns the seed packs ship", () => {
+test("the ReDoS gate accepts the bounded patterns real detector packs use", () => {
+  // Both are inlined rather than read from a pack, so the test survives a pack
+  // moving between packs/ and incubating/. They come from `incubating/bank-de`
+  // — the only detector pack written so far. A gate that only ever sees the
+  // pathological cases above proves it refuses; these prove it does not refuse
+  // everything, which is the half that makes it usable.
   const bic = regexIsSafe("\\b([A-Z]{4}DE[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\\b", "g");
   assert.equal(bic.safe, true, "the DE_BIC detector must pass");
   const advisory = regexIsSafe("(commit|einchecken|pushe|push)[^.\\n]{0,40}\\.env", "gi");

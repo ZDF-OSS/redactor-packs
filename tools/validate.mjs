@@ -21,6 +21,15 @@ import Ajv from "ajv/dist/2020.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packsDir = join(root, "packs");
+/**
+ * Packs that are correct but would do nothing if installed today, because the
+ * client does not act on their capabilities yet (see incubating/README.md).
+ *
+ * They are validated exactly like published packs — a pack that sits unchecked
+ * for two releases is a pack that quietly rots — but `tools/build-index.mjs`
+ * never sees this directory, so they stay out of the published index.
+ */
+const incubatingDir = join(root, "incubating");
 
 const MAX_BODY_BYTES = 32 * 1024;
 const REGEX_BUDGET_MS = 200;
@@ -315,9 +324,27 @@ function run() {
     }
   }
 
+  // Incubating packs are held to the same bar. Their slash commands take part in
+  // the collision check too — a command reserved by an incubating pack must not
+  // be taken by a published one, or bringing it back later would be a conflict.
+  const incubating = existsSync(incubatingDir)
+    ? readdirSync(incubatingDir).filter((d) => statSync(join(incubatingDir, d)).isDirectory() && !d.startsWith("_"))
+    : [];
+  for (const d of incubating) {
+    const res = validatePackDir(join(incubatingDir, d));
+    errors.push(...res.errors);
+    warnings.push(...res.warnings);
+    for (const p of res.prompts ?? []) {
+      const prev = slashOwner.get(p.slash);
+      if (prev) errors.push(`incubating/${d}: slash command "${p.slash}" is already claimed by "${prev}"`);
+      else slashOwner.set(p.slash, `incubating/${d}`);
+    }
+  }
+
   for (const w of warnings) console.log(`WARN  ${w}`);
   for (const e of errors) console.error(`ERROR ${e}`);
 
-  console.log(`\n${dirs.length} pack(s), ${errors.length} error(s), ${warnings.length} warning(s)`);
+  const incubatingNote = incubating.length ? `, ${incubating.length} incubating` : "";
+  console.log(`\n${dirs.length} pack(s)${incubatingNote}, ${errors.length} error(s), ${warnings.length} warning(s)`);
   process.exit(errors.length > 0 ? 1 : 0);
 }

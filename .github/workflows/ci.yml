@@ -39,11 +39,13 @@ jobs:
           npm run index
           git diff --exit-code index.json index.canonical.txt
 
-      # Packs are data. Nothing here may execute.
+      # Packs are data. Nothing here may execute. incubating/ is held to the same
+      # bar — a pack waiting for the client to catch up is still a pack, and it is
+      # one `git mv` away from being published.
       - name: Assert packs contain no code
         run: |
-          if find packs -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.sh' -o -name '*.py' -o -name '*.wasm' \) | grep .; then
-            echo "executable files are not allowed inside packs/"
+          if find packs incubating -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.sh' -o -name '*.py' -o -name '*.wasm' \) 2>/dev/null | grep .; then
+            echo "executable files are not allowed inside packs/ or incubating/"
             exit 1
           fi
 
