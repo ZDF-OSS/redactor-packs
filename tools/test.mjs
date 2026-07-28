@@ -50,6 +50,18 @@ test("the budget excludes process startup", () => {
   );
 });
 
+test("validatePackDir reports its slash commands, so collisions can be caught across packs", () => {
+  // The cross-pack check in run() is only possible because this is reported
+  // outward. Uniqueness *within* a pack is all a single directory can prove —
+  // and that is the same blind spot the client's loader has.
+  const { prompts } = validatePackDir(join(here, "..", "packs", "de-einstieg"));
+  assert.deepEqual(
+    prompts.map((p) => p.slash).sort(),
+    ["/fehler", "/kontext", "/review"],
+    "de-einstieg's slash commands must be visible to the caller",
+  );
+});
+
 // ---------------------------------------------------------------- conformance
 
 /**

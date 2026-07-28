@@ -159,7 +159,10 @@ export function validatePackDir(packDir) {
     err: (msg) => errors.push(`${name}: ${msg}`),
     warn: (msg) => warnings.push(`${name}: ${msg}`),
   };
-  const done = () => ({ errors, warnings });
+  // Reported outward so the caller can check slash collisions ACROSS packs —
+  // something this function structurally cannot see, since it gets one directory.
+  const prompts = [];
+  const done = () => ({ errors, warnings, prompts });
   const manifestPath = join(packDir, "pack.json");
 
   if (!existsSync(manifestPath)) {
@@ -203,6 +206,7 @@ export function validatePackDir(packDir) {
     seen.add(`prompt:${p.id}`);
     if (slashes.has(p.slash)) ctx.err(`duplicate slash command "${p.slash}"`);
     slashes.add(p.slash);
+    if (typeof p.slash === "string") prompts.push({ id: p.id, slash: p.slash });
 
     const names = new Set((p.variables ?? []).map((v) => v.name));
     for (const [loc, rel] of Object.entries(p.body)) {
@@ -288,10 +292,27 @@ function run() {
 
   const errors = [];
   const warnings = [];
+  const slashOwner = new Map();
   for (const d of dirs) {
     const res = validatePackDir(join(packsDir, d));
     errors.push(...res.errors);
     warnings.push(...res.warnings);
+
+    // Cross-pack slash collisions. `validatePackDir` sees one directory, so it
+    // can only enforce uniqueness WITHIN a pack — and so can the client's loader,
+    // for the same structural reason. Nobody checks the repository as a whole
+    // unless it happens here.
+    //
+    // It matters now that Redactor Desk actually runs these commands: with two
+    // packs claiming `/review`, which one a user gets is decided by directory
+    // sort order. The client resolves that deterministically rather than
+    // ambiguously, but "first one alphabetically wins" is not a thing a
+    // contributor should discover after their pack is merged.
+    for (const p of res.prompts ?? []) {
+      const prev = slashOwner.get(p.slash);
+      if (prev) errors.push(`${d}: slash command "${p.slash}" is already claimed by "${prev}"`);
+      else slashOwner.set(p.slash, d);
+    }
   }
 
   for (const w of warnings) console.log(`WARN  ${w}`);

@@ -118,6 +118,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review bar.
 - `index.json` and `index.canonical.txt` are reproducible from the tree — the index carries no
   timestamp, so the rebuild-and-diff check means what it says
 - no executable file anywhere under `packs/`
+- no two packs claim the same slash command — a check only possible here, since a single
+  pack directory (and the client's loader) can only see its own
 - every case in [`conformance/`](conformance/) is still rejected, and for the documented reason
 - every commit in a pull request is signed off (DCO) and names a person, not a tool, as author
 
