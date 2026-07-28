@@ -53,15 +53,37 @@ test("the budget excludes process startup", () => {
 // ---------------------------------------------------------------- conformance
 
 /**
- * Every directory under `conformance/` is a pack that MUST be rejected, together
- * with the rejection it must produce. Two reasons this exists rather than a
- * paragraph in the README:
+ * Every directory under `conformance/` is a pack together with the verdict it
+ * must produce. Two reasons this exists rather than a paragraph in the README:
  *
  *  - the validator proves itself, so a refactor that silently stops checking
  *    something fails here instead of in a contributor's pull request;
  *  - `redactor-desk` tests its pack loader against the same corpus, so
  *    "a pack whose contents exceed its manifest is refused" becomes one
  *    assertion shared by both sides instead of prose that drifts apart.
+ *
+ * ## The two tiers
+ *
+ * Sharing a corpus across two codebases only works if it says *who* must refuse.
+ * The governing invariant is that **this validator's refusal set is a strict
+ * superset of the client loader's**: a pack CI accepts must load in the client, a
+ * pack CI refuses may still load.
+ *
+ *   tier "loader" — both must refuse. The rule exists on both sides.
+ *   tier "ci"     — this validator refuses; the client loader MUST accept. These
+ *                   are the checks the client deliberately omits, because they
+ *                   need a killable child process (the ReDoS budget) or belong to
+ *                   authoring rather than to loading (detector fixtures, link
+ *                   hygiene).
+ *
+ * `rejected: false` cases are accepted by *both* and pin behaviour that must not
+ * be "tidied up" into a refusal.
+ *
+ * A CI-only rule can be added unilaterally and ships at once. Promoting one to
+ * `loader` is a sequence — add at `ci`, implement in the client, then flip the
+ * tier — and the client's own test is what makes the middle step visible: it
+ * asserts that every `ci` case still loads, so building the rule into the loader
+ * turns that test red until the tier is corrected here.
  */
 const conformanceDir = join(here, "..", "conformance");
 const cases = existsSync(conformanceDir)
@@ -72,11 +94,40 @@ test("the conformance corpus is not empty", () => {
   assert.ok(cases.length >= 5, `expected a corpus, found ${cases.length} case(s)`);
 });
 
+const TIERS = ["loader", "ci"];
+
+test("every conformance case declares a tier", () => {
+  // Without a tier the case is unusable to the client, which is half the point
+  // of keeping the corpus as data rather than as two test files.
+  for (const name of cases) {
+    const expect = JSON.parse(readFileSync(join(conformanceDir, name, "expect.json"), "utf8"));
+    assert.ok(TIERS.includes(expect.tier), `${name}: tier must be one of ${TIERS.join(", ")}`);
+    assert.equal(typeof expect.rejected, "boolean", `${name}: rejected must be a boolean`);
+    assert.ok(expect.why, `${name}: a case without a reason cannot be reviewed`);
+    if (expect.rejected) assert.ok(expect.mustReject, `${name}: a rejection needs its reason`);
+  }
+});
+
+test("the corpus carries both tiers", () => {
+  // A corpus of only "loader" cases would let the client's documented omissions
+  // rot unnoticed — those are exactly what the "ci" tier pins.
+  const tiers = new Set(
+    cases.map((n) => JSON.parse(readFileSync(join(conformanceDir, n, "expect.json"), "utf8")).tier),
+  );
+  for (const tier of TIERS) assert.ok(tiers.has(tier), `no case at tier "${tier}"`);
+});
+
 for (const name of cases) {
-  test(`conformance: ${name} is rejected`, () => {
-    const dir = join(conformanceDir, name);
-    const expect = JSON.parse(readFileSync(join(dir, "expect.json"), "utf8"));
-    const { errors } = validatePackDir(dir);
+  const expect = JSON.parse(readFileSync(join(conformanceDir, name, "expect.json"), "utf8"));
+  const verdict = expect.rejected ? "is rejected" : "is accepted";
+
+  test(`conformance: ${name} ${verdict} (tier ${expect.tier})`, () => {
+    const { errors } = validatePackDir(join(conformanceDir, name));
+
+    if (!expect.rejected) {
+      assert.deepEqual(errors, [], `${name} must be accepted — ${expect.why}`);
+      return;
+    }
 
     assert.ok(errors.length > 0, `${name} produced no error at all — ${expect.why}`);
     assert.ok(

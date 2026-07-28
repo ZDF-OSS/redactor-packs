@@ -1,4 +1,6 @@
 {
+  "tier": "loader",
+  "rejected": true,
   "mustReject": "lookbehind is not allowed",
   "why": "Der Detektor muss in derselben Regex-Form laufen wie die Engine; sonst verhält sich das Paket lokal anders als im Cloud-Scanner."
 }

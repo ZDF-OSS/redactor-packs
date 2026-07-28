@@ -1,4 +1,6 @@
 {
+  "tier": "loader",
+  "rejected": true,
   "mustReject": "undeclared variable",
   "why": "Eine nicht deklarierte Variable bleibt beim Ausfüllen stehen und wird als Text an das Modell gesendet."
 }

@@ -1,0 +1,5 @@
+{
+  "tier": "loader",
+  "rejected": false,
+  "why": "Eine Enhancer-Regel MUSS die Platzhalter-Grammatik nennen dürfen, sonst kann sie nicht anweisen, sie zu erhalten. `de-einstieg` tut genau das. Das Platzhalter-Verbot des Clients (packloader.ts) gilt deshalb nur für Prompt-Bodies, nicht für Enhancer-System-Texte — und `__REDACTED_KIND_NN__` ist zur Laufzeit ohnehin harmlos, weil die Grammatik der Engine mindestens zwei Endziffern verlangt. Wer das Verbot 'aufräumt' und in den gemeinsamen Body-Leser schiebt, bricht damit das einzige echte Pack. Dieser Fall hält die Asymmetrie fest, statt sie dem Gedächtnis zu überlassen."
+}

@@ -1,4 +1,6 @@
 {
+  "tier": "loader",
+  "rejected": true,
   "mustReject": "body path escapes the pack directory",
   "why": "Ein Manifest darf nicht auf Dateien außerhalb des Pakets zeigen — sonst liest der Client fremden Inhalt als Prompt."
 }

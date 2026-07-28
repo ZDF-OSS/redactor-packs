@@ -1,4 +1,6 @@
 {
+  "tier": "ci",
+  "rejected": true,
   "mustReject": "negative fixture matched",
   "why": "Ein Negativ-Fixture, das doch trifft, ist eine falsche Zusage über die Falsch-Positiv-Rate."
 }

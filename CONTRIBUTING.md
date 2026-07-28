@@ -79,13 +79,22 @@ An enhancer that answers the user's question instead of rewriting it is a bug. S
 
 ## If you change a gate
 
-The gates are tested. `conformance/` holds packs that must be rejected, each with
-the rejection it has to produce — so a change that silently stops checking
-something fails there rather than in someone else's pull request.
+The gates are tested. `conformance/` holds packs together with the verdict they
+must produce — so a change that silently stops checking something fails there
+rather than in someone else's pull request.
 
 Loosening a gate needs a reason in the pull-request description, and tightening
 one needs a new conformance case. A gate without a case is a gate that will quietly
 stop working.
+
+Every case declares a **tier** (see the README): `loader` means the Redactor Desk
+pack loader must refuse it too, `ci` means this validator refuses it and the loader
+must still accept it. A new gate starts at `ci` and ships immediately — a CI-only
+refusal can never break an installed client. It is promoted to `loader` only once
+the client implements the same rule, and in that order: add the case at `ci`,
+implement it in the client, then flip the tier here. Getting the order wrong makes
+the client's tests fail, which is the point — the corpus is where the disagreement
+shows up, rather than in a user's Packs view months later.
 
 ## Local checks
 

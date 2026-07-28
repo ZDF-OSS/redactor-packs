@@ -63,23 +63,35 @@ That ordering is deliberate. A pack is prompt text that flows into a model holdi
 
 ## The conformance corpus
 
-[`conformance/`](conformance/) holds packs that **must be rejected**. Each case is a pack tree plus an `expect.json` naming the rejection it has to produce and why that rejection matters:
-
-| Case | Rejected because |
-|---|---|
-| `undeclared-detector` | ships a detector while declaring only prompts |
-| `dead-capability` | declares a capability it has no content for |
-| `body-not-markdown` | a body path outside the pack, caught by the schema |
-| `body-escape` | a body path outside the pack, caught at read time |
-| `literal-placeholder` | a `__REDACTED_…__` token written into a body |
-| `undeclared-variable` | a `{{variable}}` the manifest never declares |
-| `absolute-url` | a body that sends the reader somewhere |
-| `bad-category` | a category outside the enum |
-| `redos-detector` | nested quantifiers over an overlapping class |
-| `lookbehind` | a construct the engine's regex flavour rejects |
-| `negative-fixture-matches` | a near-miss the pack claims is excluded, but is not |
+[`conformance/`](conformance/) holds packs together with the verdict they must produce. Each case is a pack tree plus an `expect.json` naming that verdict, and why it matters.
 
 Two reasons this exists rather than a paragraph of prose. The validator proves itself, so a refactor that silently stops checking something fails here instead of in a contributor's pull request. And the Redactor Desk pack loader tests against the same corpus — so "a pack whose contents exceed its manifest is refused" is one assertion shared by both sides, not two descriptions that drift apart.
+
+### Tiers
+
+Sharing a corpus across two codebases only works if it says *who* must refuse. The governing invariant is that **this validator's refusal set is a strict superset of the client loader's**: a pack CI accepts must load in the client, a pack CI refuses may still load.
+
+- **`tier: "loader"`** — both must refuse. The rule exists on both sides.
+- **`tier: "ci"`** — this validator refuses and the client loader **must accept**. These are the checks the client deliberately omits: the ReDoS budget needs a killable child process, which is right for CI and wrong for app start, and fixture matching is an authoring concern rather than a loading one.
+
+A `ci`-only rule can be added here unilaterally and ships at once. Promoting one to `loader` is a sequence — add it at `ci`, implement it in the client, then flip the tier — and the client's own test is what makes the middle step visible: it asserts that every `ci` case still loads, so building the rule into the loader turns that test red until the tier is corrected here. A one-release lag, visible in the corpus, is the honest steady state for two repositories with different release cadences.
+
+| Case | Tier | Verdict |
+|---|---|---|
+| `undeclared-detector` | loader | ships a detector while declaring only prompts |
+| `dead-capability` | loader | declares a capability it has no content for |
+| `body-not-markdown` | loader | a body path outside the pack, caught by the schema |
+| `body-escape` | loader | a body path outside the pack, caught at read time |
+| `literal-placeholder` | loader | a `__REDACTED_…__` token written into a **prompt** body |
+| `undeclared-variable` | loader | a `{{variable}}` the manifest never declares |
+| `bad-category` | loader | a category outside the enum |
+| `lookbehind` | loader | a construct the engine's regex flavour rejects |
+| `enhancer-documents-placeholder` | loader | **accepted** — an enhancer rule may spell out the placeholder grammar |
+| `absolute-url` | ci | a body that sends the reader somewhere |
+| `redos-detector` | ci | nested quantifiers over an overlapping class |
+| `negative-fixture-matches` | ci | a near-miss the pack claims is excluded, but is not |
+
+The one acceptance case earns its place. An enhancer rule has to be able to write `__REDACTED_KIND_NN__` in order to instruct a model to preserve it — `de-einstieg` does exactly that. So the client's placeholder ban applies to prompt bodies only, not to enhancer system texts. That asymmetry looks like an oversight and is not: the engine's real grammar requires at least two trailing digits, so the documentation form never rehydrates. Move the ban into the shared body reader to "tidy up" and the only real pack stops loading. This case holds the asymmetry down rather than leaving it to memory.
 
 ---
 

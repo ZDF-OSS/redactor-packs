@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1, "id": "enhancer-documents-placeholder",
+  "name": { "en": "Enhancer documents the placeholder grammar" }, "version": "0.1.0", "license": "Apache-2.0",
+  "description": { "en": "An enhancer rule that spells out the placeholder shape it must preserve." },
+  "category": "prompt-quality", "capabilities": ["enhancers"],
+  "enhancers": [{ "id": "e", "title": { "en": "E" }, "description": { "en": "d" },
+    "system": { "en": "e.en.md" } }]
+}
