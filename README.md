@@ -121,6 +121,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the review bar.
 - every case in [`conformance/`](conformance/) is still rejected, and for the documented reason
 - every commit in a pull request is signed off (DCO) and names a person, not a tool, as author
 
+One rule is asserted from *both* sides. The Redactor Desk pack loader runs against the
+same [`conformance/`](conformance/) corpus, and each case says which side must refuse it —
+see [Tiers](#tiers). So "a pack whose contents exceed its manifest is refused" is one
+assertion shared by two repositories rather than two descriptions that drift apart.
+
 ## Languages
 
 Packs carry `de` and/or `en` bodies. German packs are the point, not an afterthought — this is written for German-speaking teams. Repository documentation is English so that contributions are not gated on language.
@@ -132,3 +137,8 @@ Packs carry `de` and/or `en` bodies. German packs are the point, not an aftertho
 [ZERODOTFIVE Hamburg GmbH (haftungsbeschränkt)](https://zerodotfive.com), Hamburg — specialists in cloud and AI for regulated environments, and an **AWS Select Tier Services Partner** (Services path, validated).
 
 The same people build Redactor Desk, so a pack that is merged here is a pack the client's maintainers have read. Reviews are done by hand; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Before contributing, please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). To report
+something that should not be discussed in public first, see [SECURITY.md](SECURITY.md) —
+it also states plainly what is *not* solved yet, starting with the fact that packs are
+not signed.

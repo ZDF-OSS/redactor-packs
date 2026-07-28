@@ -1,0 +1,15 @@
+# Review is required on everything, but these paths are the ones where a mistake
+# is not visible in the diff: they decide what a *future* pack is allowed to be.
+#
+# Pack content under packs/ is deliberately not listed — it is reviewed like any
+# other contribution, and the point of this repository is that it does not need a
+# maintainer's hand to be readable.
+
+/schema/         @ZDF-OSS/redactor-maintainers
+/tools/          @ZDF-OSS/redactor-maintainers
+/conformance/    @ZDF-OSS/redactor-maintainers
+/.github/        @ZDF-OSS/redactor-maintainers
+/CODEOWNERS      @ZDF-OSS/redactor-maintainers
+/LICENSE         @ZDF-OSS/redactor-maintainers
+/NOTICE          @ZDF-OSS/redactor-maintainers
+/SECURITY.md     @ZDF-OSS/redactor-maintainers
