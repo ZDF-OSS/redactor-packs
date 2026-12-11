@@ -29,7 +29,7 @@ scope for this repository. Report anything about the applications through
 ## Reporting
 
 Please use GitHub's **private vulnerability reporting** on this repository, or email
-[kontakt@zerodotfive.com](mailto:kontakt@zerodotfive.com). Preferred languages:
+[security@zerodotfive.com](mailto:security@zerodotfive.com). Preferred languages:
 German, English.
 
 Do not open a public issue for something that could be acted on before it is fixed —
